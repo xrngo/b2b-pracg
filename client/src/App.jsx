@@ -3,6 +3,8 @@ import { Layout, Button, Tag, Space, Typography, Spin, Alert } from 'antd';
 import { LogoutOutlined, SafetyCertificateOutlined, CrownOutlined } from '@ant-design/icons';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AuthPage from './pages/AuthPage';
+import CatalogPage from './pages/CatalogPage';
+import { message } from 'antd';
 
 const { Header, Content } = Layout;
 const { Text, Title } = Typography;
@@ -60,10 +62,8 @@ function PortalLayout() {
             style={{ marginBottom: 24 }}
           />
         )}
-        <div style={{ background: '#fff', padding: 24, borderRadius: 8 }}>
-          <Title level={4}>Добро пожаловать, {user.companyName}!</Title>
-          <Text>Авторизация и защита сессии через httpOnly куки работают успешно. Следующий шаг — оптовый каталог и админка.</Text>
-        </div>
+        <CatalogPage onAddToCart={(product, qty) => { message.success(`${product.sku} (${qty} шт.) добавлен в заявку!`);
+      }}/>
       </Content>
     </Layout>
   );
