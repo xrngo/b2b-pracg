@@ -42,6 +42,10 @@ app.use('/api', apiLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/catalog', catalogRoutes);
 
+const orderRoutes = require('./routes/orderRoutes');
+// ...
+app.use('/api/orders', orderRoutes);
+
 app.get('/api/health', async (req, res) => {
   try {
     const userCount = await prisma.user.count();
@@ -50,6 +54,7 @@ app.get('/api/health', async (req, res) => {
     res.status(500).json({ status: 'error', message: 'Ошибка подключения к БД' });
   }
 });
+
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

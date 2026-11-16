@@ -45,9 +45,10 @@ export default function CatalogPage({ onAddToCart }) {
     }
   };
 
-  useEffect(() => {
-    fetchCatalog();
-  }, [search, categoryId, onlyPreorder]);
+  // Внутри CatalogPage.jsx найди useEffect:
+useEffect(() => {
+  fetchCatalog();
+}, [search, categoryId, onlyPreorder, user?.dealerTier, user?.isVerified]); // Добавили user!
 
   const handleSeed = async () => {
     try {
@@ -166,7 +167,7 @@ export default function CatalogPage({ onAddToCart }) {
         const isPreorder = record.stockQty === 0 || qty > record.stockQty;
 
         return (
-          <Space direction="vertical" size={4} style={{ width: '100%' }}>
+          <Space orientation="vertical" size={4} style={{ width: '100%' }}>
             <Space>
               <InputNumber
                 min={record.minOrderQty}

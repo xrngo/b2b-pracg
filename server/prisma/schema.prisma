@@ -82,21 +82,20 @@ model Product {
 }
 
 model Order {
-  id                    Int         @id @default(autoincrement())
-  userId                Int
-  user                  User        @relation(fields: [userId], references: [id])
-  
-  orderType             OrderType   @default(IN_STOCK)
-  status                OrderStatus @default(PENDING)
-  totalAmount           Float
-  estimatedDeliveryDate DateTime?   // Ориентировочная дата поставки для предзаказов
-  comment               String?
-  invoiceUrl            String?     // Ссылка на счет для дилера
-  
-  items                 OrderItem[]
-  createdAt             DateTime    @default(now())
-  updatedAt             DateTime    @updatedAt
+  id                   Int       @id @default(autoincrement())
+  userId               Int
+  user                 User      @relation(fields: [userId], references: [id])
+  orderType            String    // 'IN_STOCK' или 'PREORDER'
+  status               String    // 'PENDING', 'APPROVED', 'IN_PRODUCTION', 'READY', 'COMPLETED', 'CANCELLED'
+  totalAmount          Float
+  paymentMethod        String    @default("INVOICE_VAT") // Способ оплаты
+  deliveryMethod       String    @default("DELIVERY_TC") // Способ доставки
+  comment              String?
+  estimatedDeliveryDate DateTime?
+  createdAt            DateTime  @default(now())
+  items                OrderItem[]
 }
+
 
 model OrderItem {
   id           Int     @id @default(autoincrement())

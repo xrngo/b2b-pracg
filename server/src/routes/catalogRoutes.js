@@ -95,65 +95,80 @@ router.post(
 );
 
 // 4. Быстрое заполнение демо-оборудованием (Только АДМИН, чтобы за 1 клик наполнить базу)
+// 4. Безопасное заполнение демо-оборудованием (Только АДМИН)
 router.post('/seed', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const count = await prisma.product.count();
-    if (count > 0) {
-      return res.status(400).json({ error: 'В каталоге уже есть товары' });
-    }
-
-    const catNet = await prisma.category.create({ data: { name: 'Сетевое оборудование', slug: 'network' } });
-    const catSrv = await prisma.category.create({ data: { name: 'Серверы и СХД', slug: 'servers' } });
-    const catUps = await prisma.category.create({ data: { name: 'Промышленные ИБП', slug: 'ups' } });
-
-    await prisma.product.createMany({
-      data: [
-        {
-          sku: 'SW-L3-48P',
-          title: 'Управляемый коммутатор L3 48x1G PoE+ (4x10G SFP+)',
-          description: 'Промышленный стоечный коммутатор для корпоративных ЦОД и узлов связи.',
-          basePrice: 145000,
-          minOrderQty: 2,
-          stockQty: 14,
-          leadTimeDays: 14,
-          categoryId: catNet.id,
-        },
-        {
-          sku: 'RTR-BGP-10G',
-          title: 'Магистральный маршрутизатор 10G BGP Enterprise',
-          description: 'Высокопроизводительный маршрутизатор с двумя блоками питания Hot-Swap.',
-          basePrice: 320000,
-          minOrderQty: 1,
-          stockQty: 0, // Нет на складе — пойдет ТОЛЬКО в Предзаказ!
-          leadTimeDays: 21,
-          categoryId: catNet.id,
-        },
-        {
-          sku: 'SRV-2U-DUAL',
-          title: 'Серверная платформа 2U Dual Xeon Gold / 12xNVMe',
-          description: 'Базовая платформа для виртуализации и высоконагруженных БД.',
-          basePrice: 680000,
-          minOrderQty: 1,
-          stockQty: 2,
-          leadTimeDays: 30,
-          categoryId: catSrv.id,
-        },
-        {
-          sku: 'UPS-10KVA-RM',
-          title: 'ИБП Online 10 кВА (3U Rackmount) с внешним батарейным блоком',
-          description: 'Двойное преобразование, чистая синусоида для защиты серверных стоек.',
-          basePrice: 210000,
-          minOrderQty: 2,
-          stockQty: 0, // Тоже под предзаказ с завода
-          leadTimeDays: 18,
-          categoryId: catUps.id,
-        },
-      ],
+    const catNet = await prisma.category.upsert({
+      where: { slug: 'network' },
+      update: {},
+      create: { name: 'Сетевое оборудование', slug: 'network' },
     });
+    const catSrv = await prisma.category.upsert({
+      where: { slug: 'servers' },
+      update: {},
+      create: { name: 'Серверы и СХД', slug: 'servers' },
+    });
+    const catUps = await prisma.category.upsert({
+      where: { slug: 'ups' },
+      update: {},
+      create: { name: 'Промышленные ИБП', slug: 'ups' },
+    });
+
+    const demoProducts = [
+      {
+        sku: 'SW-L3-48P',
+        title: 'Управляемый коммутатор L3 48x1G PoE+ (4x10G SFP+)',
+        description: 'Промышленный стоечный коммутатор для корпоративных ЦОД и узлов связи.',
+        basePrice: 145000,
+        minOrderQty: 2,
+        stockQty: 14,
+        leadTimeDays: 14,
+        categoryId: catNet.id,
+      },
+      {
+        sku: 'RTR-BGP-10G',
+        title: 'Магистральный маршрутизатор 10G BGP Enterprise',
+        description: 'Высокопроизводительный маршрутизатор с двумя блоками питания Hot-Swap.',
+        basePrice: 320000,
+        minOrderQty: 1,
+        stockQty: 0, // Нет на складе — пойдет ТОЛЬКО в Предзаказ!
+        leadTimeDays: 21,
+        categoryId: catNet.id,
+      },
+      {
+        sku: 'SRV-2U-DUAL',
+        title: 'Серверная платформа 2U Dual Xeon Gold / 12xNVMe',
+        description: 'Базовая платформа для виртуализации и высоконагруженных БД.',
+        basePrice: 680000,
+        minOrderQty: 1,
+        stockQty: 2,
+        leadTimeDays: 30,
+        categoryId: catSrv.id,
+      },
+      {
+        sku: 'UPS-10KVA-RM',
+        title: 'ИБП Online 10 кВА (3U Rackmount) с внешним батарейным блоком',
+        description: 'Двойное преобразование, чистая синусоида для защиты серверных стоек.',
+        basePrice: 210000,
+        minOrderQty: 2,
+        stockQty: 0, // Под предзаказ с завода
+        leadTimeDays: 18,
+        categoryId: catUps.id,
+      },
+    ];
+
+    for (const item of demoProducts) {
+      await prisma.product.upsert({
+        where: { sku: item.sku },
+        update: {},
+        create: item,
+      });
+    }
 
     res.json({ message: 'Демо-каталог успешно загружен!' });
   } catch (error) {
-    res.status(500).json({ error: 'Ошибка заполнения демо-данных' });
+    console.error('Ошибка seed:', error);
+    res.status(500).json({ error: error.message || 'Ошибка заполнения демо-данных' });
   }
 });
 
