@@ -1,9 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { Layout, Menu, Button, Tag, Space, Typography, Spin, Alert, List, Input, Select, Drawer, message } from 'antd';
 import {
   LogoutOutlined,
-  SafetyCertificateOutlined,
   CrownOutlined,
   ShoppingCartOutlined,
   AppstoreOutlined,
@@ -39,6 +38,16 @@ function PortalLayout() {
   const [deliveryMethod, setDeliveryMethod] = useState('DELIVERY_TC');
   const [submitting, setSubmitting] = useState(false);
 
+  const isCartPreorder = cart.some((i) => i.product.stockQty === 0 || i.quantity > i.product.stockQty);
+  const cartTotal = cart.reduce((sum, i) => sum + (i.product.dealerPrice || i.product.basePrice) * i.quantity, 0);
+
+  // Автоматически переключаем оплату на предоплату, если корзина стала предзаказом
+  useEffect(() => {
+    if (isCartPreorder && !['PREPAY_50', 'INVOICE_VAT'].includes(paymentMethod)) {
+      setPaymentMethod('PREPAY_50');
+    }
+  }, [isCartPreorder, paymentMethod]);
+
   if (loading) {
     return <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center' }}><Spin size="large" /></div>;
   }
@@ -61,9 +70,6 @@ function PortalLayout() {
   const handleRemoveFromCart = (productId) => {
     setCart((prev) => prev.filter((i) => i.product.id !== productId));
   };
-
-  const isCartPreorder = cart.some((i) => i.product.stockQty === 0 || i.quantity > i.product.stockQty);
-  const cartTotal = cart.reduce((sum, i) => sum + (i.product.dealerPrice || i.product.basePrice) * i.quantity, 0);
 
   const handleSubmitOrder = async () => {
     setSubmitting(true);
@@ -149,7 +155,10 @@ function PortalLayout() {
         title="Формирование оптовой заявки / предзаказа"
         open={cartOpen}
         onClose={() => setCartOpen(false)}
-        style={{ width: 480 }}
+        width={480}
+        styles={{
+          body: { paddingBottom: 80 },
+        }}
       >
         {cart.length === 0 ? (
           <Text type="secondary">В заявке пока нет оборудования. Добавьте позиции из каталога.</Text>
@@ -194,10 +203,30 @@ function PortalLayout() {
                 onChange={setPaymentMethod}
                 style={{ width: '100%', marginTop: 4 }}
                 options={[
-                  { value: 'INVOICE_VAT', label: 'Безналичный расчет с НДС (по счёту)' },
                   { value: 'PREPAY_50', label: 'Предоплата 50% / 50% перед отгрузкой' },
+                  { value: 'INVOICE_VAT', label: 'Безналичный расчет с НДС (100% предоплата по счёту)' },
+                  {
+                    value: 'SBP',
+                    label: 'Система быстрых платежей (СБП по QR-коду)',
+                    disabled: isCartPreorder,
+                  },
+                  {
+                    value: 'BANK_CARD',
+                    label: 'Банковская карта (корпоративная / онлайн)',
+                    disabled: isCartPreorder,
+                  },
+                  {
+                    value: 'CASH_ON_DELIVERY',
+                    label: 'Наличными при получении на складе / курьеру',
+                    disabled: isCartPreorder,
+                  },
                 ]}
               />
+              {isCartPreorder && (
+                <Text type="warning" style={{ fontSize: 12, display: 'block', marginTop: 4 }}>
+                  Для товаров под предзаказ доступна только предоплата (аванс 50% или 100% по счёту).
+                </Text>
+              )}
             </div>
 
             <div>
@@ -205,11 +234,13 @@ function PortalLayout() {
               <Select
                 value={deliveryMethod}
                 onChange={setDeliveryMethod}
-                style={{ width: '100%', marginTop: '4px' }}
+                style={{ width: '100%', marginTop: 4 }}
                 options={[
-                  { value: 'DELIVERY_TC', label: 'Доставка транспортной компанией по РФ' },
+                  { value: 'DELIVERY_TC', label: 'Транспортная компания по РФ (Деловые Линии, ПЭК)' },
+                  { value: 'CDEK', label: 'Курьерская служба СДЭК (до двери или ПВЗ)' },
+                  { value: 'COURIER_CITY', label: 'Курьерская доставка по городу в день заказа' },
                   { value: 'PICKUP', label: 'Самовывоз с центрального склада' },
-                  { value: 'EXPRESS_DATACENTER', label: 'Экспресс-доставка силами поставщика в ЦОД' },
+                  { value: 'EXPRESS_DATACENTER', label: 'Экспресс-доставка в ЦОД силами поставщика' },
                 ]}
               />
             </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Table, Input, Select, Switch, Button, Tag, Space, InputNumber, Card, message, Modal, Form, Upload } from 'antd';
-import { SearchOutlined, ShoppingCartOutlined, PlusOutlined, UploadOutlined, FilePdfOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { Table, Input, Select, Switch, Button, Tag, Space, InputNumber, Card, message, Modal, Form, Upload, Image } from 'antd';
+import { SearchOutlined, ShoppingCartOutlined, PlusOutlined, UploadOutlined, FilePdfOutlined, FileTextOutlined, ThunderboltOutlined, PictureOutlined } from '@ant-design/icons';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 
@@ -32,7 +32,6 @@ export default function CatalogPage({ onAddToCart }) {
       setProducts(prodRes.data.products);
       setCategories(catRes.data.categories);
 
-      // Ставим по умолчанию минимальную партию (minOrderQty) в поле ввода
       const initialQty = {};
       prodRes.data.products.forEach((p) => {
         initialQty[p.id] = p.minOrderQty;
@@ -45,10 +44,9 @@ export default function CatalogPage({ onAddToCart }) {
     }
   };
 
-  // Внутри CatalogPage.jsx найди useEffect:
-useEffect(() => {
-  fetchCatalog();
-}, [search, categoryId, onlyPreorder, user?.dealerTier, user?.isVerified]); // Добавили user!
+  useEffect(() => {
+    fetchCatalog();
+  }, [search, categoryId, onlyPreorder, user?.dealerTier, user?.isVerified]);
 
   const handleSeed = async () => {
     try {
@@ -58,6 +56,24 @@ useEffect(() => {
     } catch (err) {
       message.warning(err.response?.data?.error || 'Ошибка');
     }
+  };
+
+  // Автозаполнение названия и описания из PDF / TXT файла через запрос на сервер
+  const handleAutoFillFromFile = async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      message.loading({ content: 'Читаем характеристики из файла...', key: 'parse' });
+      const { data } = await api.post('/catalog/parse-spec', formData);
+      form.setFieldsValue({
+        title: form.getFieldValue('title') || data.suggestedTitle,
+        description: data.description,
+      });
+      message.success({ content: 'Описание автоматически заполнено из файла!', key: 'parse' });
+    } catch (err) {
+      message.error({ content: err.response?.data?.error || 'Не удалось прочитать файл', key: 'parse' });
+    }
+    return false;
   };
 
   const handleCreateProduct = async (values) => {
@@ -86,6 +102,25 @@ useEffect(() => {
   };
 
   const columns = [
+    {
+      title: 'Фото',
+      dataIndex: 'imageUrl',
+      key: 'imageUrl',
+      width: 75,
+      render: (url) =>
+        url ? (
+          <Image
+            src={`http://localhost:5000${url}`}
+            width={50}
+            height={50}
+            style={{ objectFit: 'cover', borderRadius: 6 }}
+          />
+        ) : (
+          <div style={{ width: 50, height: 50, background: '#f5f5f5', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#bfbfbf' }}>
+            <PictureOutlined />
+          </div>
+        ),
+    },
     {
       title: 'Артикул (SKU)',
       dataIndex: 'sku',
@@ -249,6 +284,13 @@ useEffect(() => {
         footer={null}
       >
         <Form form={form} layout="vertical" onFinish={handleCreateProduct}>
+          <Form.Item label="Автозаполнение описания из файла (PDF, TXT, MD)">
+            <Upload beforeUpload={handleAutoFillFromFile} maxCount={1} accept=".pdf,.txt,.md">
+              <Button type="dashed" icon={<FileTextOutlined />} block>
+                Загрузить файл и заполнить описание
+              </Button>
+            </Upload>
+          </Form.Item>
           <Form.Item name="sku" label="Артикул (SKU)" rules={[{ required: true }]}>
             <Input placeholder="Например: SRV-1U-PRO" />
           </Form.Item>
@@ -259,7 +301,7 @@ useEffect(() => {
             <Select options={categories.map((c) => ({ value: c.id, label: c.name }))} />
           </Form.Item>
           <Form.Item name="description" label="Техническое описание" rules={[{ required: true }]}>
-            <Input.TextArea rows={2} />
+            <Input.TextArea rows={3} />
           </Form.Item>
           <Space>
             <Form.Item name="basePrice" label="Базовая цена (₽)" rules={[{ required: true }]}>
@@ -277,6 +319,11 @@ useEffect(() => {
               <InputNumber min={1} style={{ width: 140 }} />
             </Form.Item>
           </Space>
+          <Form.Item name="image" label="Фотография оборудования" valuePropName="fileList" getValueFromEvent={(e) => e?.fileList}>
+            <Upload beforeUpload={() => false} maxCount={1} accept="image/*">
+              <Button icon={<UploadOutlined />}>Выбрать фото</Button>
+            </Upload>
+          </Form.Item>
           <Form.Item name="specPdf" label="PDF-спецификация (необязательно)" valuePropName="fileList" getValueFromEvent={(e) => e?.fileList}>
             <Upload beforeUpload={() => false} maxCount={1} accept=".pdf">
               <Button icon={<UploadOutlined />}>Выбрать PDF</Button>

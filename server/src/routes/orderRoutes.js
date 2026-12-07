@@ -74,6 +74,14 @@ router.post('/', requireAuth, async (req, res) => {
       });
     }
 
+    // Проверка способа оплаты для предзаказа
+    const PREORDER_ALLOWED_PAYMENTS = ['PREPAY_50', 'INVOICE_VAT'];
+    if (isPreorder && !PREORDER_ALLOWED_PAYMENTS.includes(paymentMethod)) {
+      return res.status(400).json({
+        error: 'Позиции под предзаказ оформляются только по предоплате (аванс 50% или 100% по счёту с НДС)',
+      });
+    }
+
     // Ориентировочная дата поставки для предзаказа
     let estimatedDeliveryDate = null;
     if (isPreorder) {

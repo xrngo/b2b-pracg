@@ -3,6 +3,22 @@ import { Card, Tabs, Table, Select, Switch, Tag, message } from 'antd';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 
+const PAYMENT_LABELS = {
+  INVOICE_VAT: 'Безналичный с НДС',
+  SBP: 'СБП (QR-код)',
+  BANK_CARD: 'Банковская карта',
+  CASH_ON_DELIVERY: 'Наличные при получении',
+  PREPAY_50: 'Предоплата 50%',
+};
+
+const DELIVERY_LABELS = {
+  DELIVERY_TC: 'Транспортная компания',
+  CDEK: 'СДЭК',
+  COURIER_CITY: 'Курьер по городу',
+  PICKUP: 'Самовывоз',
+  EXPRESS_DATACENTER: 'Экспресс в ЦОД',
+};
+
 export default function AdminPage() {
   const { user, refreshUser } = useAuth();
   const [orders, setOrders] = useState([]);
@@ -63,10 +79,10 @@ export default function AdminPage() {
         <div>
           {r.orderType === 'PREORDER' ? <Tag color="orange">ПРЕДЗАКАЗ</Tag> : <Tag color="green">СО СКЛАДА</Tag>}
           <div style={{ fontSize: 11, color: '#666', marginTop: 4 }}>
-            Оплата: {r.paymentMethod === 'INVOICE_VAT' ? 'Безналичный с НДС' : 'Предоплата 50%'}
+            Оплата: {PAYMENT_LABELS[r.paymentMethod] || r.paymentMethod}
           </div>
           <div style={{ fontSize: 11, color: '#666' }}>
-            Доставка: {r.deliveryMethod === 'PICKUP' ? 'Самовывоз' : r.deliveryMethod === 'DELIVERY_TC' ? 'Транспортная к-мпания' : 'Экспресс в ЦОД'}
+            Доставка: {DELIVERY_LABELS[r.deliveryMethod] || r.deliveryMethod}
           </div>
         </div>
       ),
