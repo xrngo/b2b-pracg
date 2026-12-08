@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Table, Input, Select, Switch, Button, Tag, Space, InputNumber, Card, message, Modal, Form, Upload, Image } from 'antd';
-import { SearchOutlined, ShoppingCartOutlined, PlusOutlined, UploadOutlined, FilePdfOutlined, FileTextOutlined, ThunderboltOutlined, PictureOutlined } from '@ant-design/icons';
+import {SearchOutlined,ShoppingCartOutlined,PlusOutlined,UploadOutlined,FilePdfOutlined,FileTextOutlined,ThunderboltOutlined,PictureOutlined,DeleteOutlined,ExclamationCircleOutlined,
+} from '@ant-design/icons';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 
@@ -99,6 +100,33 @@ export default function CatalogPage({ onAddToCart }) {
     } catch (err) {
       message.error(err.response?.data?.error || 'Ошибка создания товара');
     }
+  };
+
+  const confirmDeleteProduct = (record) => {
+    Modal.confirm({
+      title: 'Подтверждение удаления оборудования',
+      icon: <ExclamationCircleOutlined style={{ color: '#ff4d4f' }} />,
+      content: (
+        <div>
+          Вы действительно хотите удалить позицию <b>{record.sku} — {record.title}</b> из каталога?
+          <div style={{ color: '#888', fontSize: 12, marginTop: 6 }}>
+            Это действие необратимо. Прикреплённые файлы (фото и PDF) также будут удалены.
+          </div>
+        </div>
+      ),
+      okText: 'Да, удалить',
+      okType: 'danger',
+      cancelText: 'Отмена',
+      onOk: async () => {
+        try {
+          await api.delete(`/catalog/products/${record.id}`);
+          message.success('Позиция удалена из каталога');
+          fetchCatalog();
+        } catch (err) {
+          message.error(err.response?.data?.error || 'Не удалось удалить позицию');
+        }
+      },
+    });
   };
 
   const columns = [
@@ -226,6 +254,25 @@ export default function CatalogPage({ onAddToCart }) {
         );
       },
     },
+    ...(user.role === 'ADMIN'
+      ? [
+          {
+            title: 'Управление',
+            key: 'adminAction',
+            width: 110,
+            render: (_, record) => (
+              <Button
+                danger
+                size="small"
+                icon={<DeleteOutlined />}
+                onClick={() => confirmDeleteProduct(record)}
+              >
+                Удалить
+              </Button>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
